@@ -19,12 +19,15 @@ class Airplane {
   Airplane(this.id, this.type, this.passengers, this.maxSpeed, this.range);
 
   /// Creates an airplane from one database row.
-  Airplane.fromMap(Map<String, dynamic> row)
-      : id = row['id'] as int?,
-        type = row['type'] as String,
-        passengers = row['passengers'] as int,
-        maxSpeed = row['maxSpeed'] as int,
-        range = row['planeRange'] as int;
+  static Airplane fromMap(Map<String, dynamic> row) {
+    return Airplane(
+      row['id'],
+      row['type'],
+      row['passengers'],
+      row['maxSpeed'],
+      row['planeRange'],
+    );
+  }
 
   /// Turns this airplane into a database row. The id is left out
   /// because the database creates it.
