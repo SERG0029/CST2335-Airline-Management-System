@@ -157,6 +157,161 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     );
   }
 
-// PART 3
+  /// Builds one text box with a label.
+  /// Set [isNumber] to true to show a number keyboard.
+  Widget buildTextField(
+      TextEditingController controller, String labelKey, bool isNumber) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: controller,
+        keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+        decoration: InputDecoration(
+          labelText: AirplaneStrings.get(labelKey),
+          border: OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  /// Builds the form used both to add a plane and to show its details.
+  /// Adding shows Submit; an existing plane shows Update and Delete.
+  Widget buildForm() {
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            isAdding
+                ? AirplaneStrings.get('newPlane')
+                : AirplaneStrings.get('details'),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 16),
+          buildTextField(typeController, 'type', false),
+          buildTextField(passengersController, 'passengers', true),
+          buildTextField(speedController, 'maxSpeed', true),
+          buildTextField(rangeController, 'range', true),
+          SizedBox(height: 8),
+          buildButtons(),
+          TextButton(
+            onPressed: closeForm,
+            child: Text(AirplaneStrings.get('close')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Returns the Submit button when adding,
+  /// or the Update and Delete buttons for an existing plane.
+  Widget buildButtons() {
+    if (isAdding) {
+      return ElevatedButton(
+        onPressed: submitPlane,
+        child: Text(AirplaneStrings.get('submit')),
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: ElevatedButton(
+            onPressed: updatePlane,
+            child: Text(AirplaneStrings.get('update')),
+          ),
+        ),
+        SizedBox(width: 12),
+        Expanded(
+          child: ElevatedButton(
+            onPressed: deletePlane,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(AirplaneStrings.get('delete')),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Fills the form with [plane] so the user can update or delete it.
+  void onPlaneTapped(Airplane plane) {
+    typeController.text = plane.type;
+    passengersController.text = plane.passengers.toString();
+    speedController.text = plane.maxSpeed.toString();
+    rangeController.text = plane.range.toString();
+    setState(() {
+      selectedPlane = plane;
+      isAdding = false;
+    });
+  }
+
+  /// Hides the form and goes back to the list.
+  void closeForm() {
+    setState(() {
+      selectedPlane = null;
+      isAdding = false;
+    });
+  }
+
+  /// Returns true if every field has a value and the numbers are numbers.
+  /// Otherwise shows an AlertDialog and returns false.
+  bool fieldsAreValid() {
+    bool valid = typeController.text.trim().isNotEmpty &&
+        int.tryParse(passengersController.text.trim()) != null &&
+        int.tryParse(speedController.text.trim()) != null &&
+        int.tryParse(rangeController.text.trim()) != null;
+    if (!valid) {
+      showMessageDialog(AirplaneStrings.get('missingTitle'),
+          AirplaneStrings.get('missingText'));
+    }
+    return valid;
+  }
+
+  /// Makes an Airplane from what is typed in the form.
+  Airplane planeFromFields(int? id) {
+    return Airplane(
+      id,
+      typeController.text.trim(),
+      int.parse(passengersController.text.trim()),
+      int.parse(speedController.text.trim()),
+      int.parse(rangeController.text.trim()),
+    );
+  }
+
+  /// Saves a new airplane in the database and adds it to the list.
+  Future<void> submitPlane() async {
+    if (!fieldsAreValid()) {
+      return;
+    }
+    await database.insertAirplane(planeFromFields(null));
+    await saveLastPlane();
+    closeForm();
+    await refreshList();
+    showSnackBar(AirplaneStrings.get('added'));
+  }
+
+  /// Saves the changes to the selected airplane.
+  Future<void> updatePlane() async {
+    if (!fieldsAreValid()) {
+      return;
+    }
+    await database.updateAirplane(planeFromFields(selectedPlane!.id));
+    closeForm();
+    await refreshList();
+    showSnackBar(AirplaneStrings.get('updated'));
+  }
+
+  /// Removes the selected airplane from the database and the list.
+  Future<void> deletePlane() async {
+    await database.deleteAirplane(selectedPlane!);
+    closeForm();
+    await refreshList();
+    showSnackBar(AirplaneStrings.get('deleted'));
+  }
+
+// PART 4
 
 }
