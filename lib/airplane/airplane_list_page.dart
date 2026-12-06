@@ -312,6 +312,112 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     showSnackBar(AirplaneStrings.get('deleted'));
   }
 
-// PART 4
+  /// Shows a SnackBar at the bottom of the screen with [message].
+  void showSnackBar(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  /// Shows an AlertDialog with a [title], a [message] and an OK button.
+  void showMessageDialog(String title, String message) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: Text(AirplaneStrings.get('ok')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Shows how to use the page. Called by the ? button in the AppBar.
+  void showHelp() {
+    showMessageDialog(
+      AirplaneStrings.get('helpTitle'),
+      AirplaneStrings.get('helpText'),
+    );
+  }
+
+  /// Switches the page between English and French.
+  void switchLanguage() {
+    setState(() {
+      AirplaneStrings.french = !AirplaneStrings.french;
+    });
+  }
+
+  /// Called by the Add button. Asks if the user wants to copy the
+  /// previous airplane, then opens the form.
+  void onAddPressed() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(AirplaneStrings.get('copyTitle')),
+          content: Text(AirplaneStrings.get('copyText')),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                startAdding(false);
+              },
+              child: Text(AirplaneStrings.get('no')),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                startAdding(true);
+              },
+              child: Text(AirplaneStrings.get('yes')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Opens the add form. If [copyPrevious] is true, fills it with the
+  /// last airplane saved in EncryptedSharedPreferences.
+  Future<void> startAdding(bool copyPrevious) async {
+    if (copyPrevious) {
+      typeController.text = await prefs.getString('lastType');
+      passengersController.text = await prefs.getString('lastPassengers');
+      speedController.text = await prefs.getString('lastSpeed');
+      rangeController.text = await prefs.getString('lastRange');
+    } else {
+      typeController.clear();
+      passengersController.clear();
+      speedController.clear();
+      rangeController.clear();
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      selectedPlane = null;
+      isAdding = true;
+    });
+  }
+
+  /// Saves what was typed for the new airplane, encrypted, so it can be
+  /// copied next time, even after the app restarts.
+  Future<void> saveLastPlane() async {
+    await prefs.setString('lastType', typeController.text.trim());
+    await prefs.setString('lastPassengers', passengersController.text.trim());
+    await prefs.setString('lastSpeed', speedController.text.trim());
+    await prefs.setString('lastRange', rangeController.text.trim());
+  }
 
 }
