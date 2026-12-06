@@ -74,6 +74,89 @@ class AirplaneListPageState extends State<AirplaneListPage> {
     });
   }
 
-// PART 2 GOES HERE
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AirplaneStrings.get('title')),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.translate),
+            tooltip: AirplaneStrings.get('language'),
+            onPressed: switchLanguage,
+          ),
+          IconButton(
+            icon: Icon(Icons.help_outline),
+            onPressed: showHelp,
+          ),
+        ],
+      ),
+      body: buildBody(),
+    );
+  }
+
+  /// Shows the list and the form side by side on a wide screen,
+  /// or only one of them on a phone.
+  Widget buildBody() {
+    Size size = MediaQuery.of(context).size;
+    bool wideScreen = size.width > size.height && size.width > 720;
+    bool showForm = isAdding || selectedPlane != null;
+
+    if (wideScreen) {
+      return Row(
+        children: [
+          Expanded(flex: 1, child: buildList()),
+          VerticalDivider(width: 1),
+          Expanded(
+            flex: 2,
+            child: showForm
+                ? buildForm()
+                : Center(child: Text(AirplaneStrings.get('selectPlane'))),
+          ),
+        ],
+      );
+    }
+
+    if (showForm) {
+      return buildForm();
+    }
+    return buildList();
+  }
+
+  /// Builds the Add button and the ListView of airplanes.
+  Widget buildList() {
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.all(8),
+          child: ElevatedButton.icon(
+            onPressed: onAddPressed,
+            icon: Icon(Icons.add),
+            label: Text(AirplaneStrings.get('add')),
+          ),
+        ),
+        Expanded(
+          child: airplanes.isEmpty
+              ? Center(child: Text(AirplaneStrings.get('noPlanes')))
+              : ListView.builder(
+            itemCount: airplanes.length,
+            itemBuilder: (context, index) {
+              Airplane plane = airplanes[index];
+              return ListTile(
+                leading: Icon(Icons.flight),
+                title: Text(plane.type),
+                subtitle: Text(
+                    '${plane.passengers} ${AirplaneStrings.get('seats')}'),
+                selected: selectedPlane?.id == plane.id,
+                onTap: () => onPlaneTapped(plane),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+// PART 3
 
 }
